@@ -388,6 +388,24 @@ TEST_F(hugin_dsl_session, queries_a_great_grandchild_button_node_by_role)
     EXPECT_EQ("button", buttons.front().role());
 }
 
+TEST_F(hugin_dsl_session, clicks_once_per_gesture_with_mouse_tracking)
+{
+    terminalpp::behaviour behaviour{};
+    behaviour.supports_basic_mouse_tracking = true;
+    behaviour.supports_sgr_mouse_encoding = true;
+    terminalpp::terminal tracked{channel, behaviour};
+    auto button = munin::make_button(" OK ");
+    button->set_size({10, 3});
+    int clicks = 0;
+    button->on_click.connect([&] { ++clicks; });
+    dsl_screen screen{tracked, button};
+    auto target = screen.ui.find(hugin::by::role_name("button", "OK"));
+    target.click();
+    EXPECT_EQ(1, clicks);
+    target.click();
+    EXPECT_EQ(2, clicks);
+}
+
 TEST_F(hugin_dsl_session, clicking_button_changes_sibling_image_name)
 {
     auto content = std::make_shared<munin::container>();

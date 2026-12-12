@@ -110,6 +110,9 @@ void session::click_at(terminalpp::point const &position) const
 {
     window_.event(terminalpp::mouse::event{
         terminalpp::mouse::event_type::left_button_down, position});
+    window_.event(
+        terminalpp::mouse::event{
+            terminalpp::mouse::event_type::button_up, position});
 }
 
 }  // namespace hugin

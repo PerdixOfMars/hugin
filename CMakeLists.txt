@@ -75,6 +75,12 @@ add_library(hugin)
 
 target_compile_features(hugin PUBLIC cxx_std_20)
 
+target_compile_definitions(hugin
+    PRIVATE
+        $<$<CXX_COMPILER_ID:MSVC>:NOMINMAX>
+        $<$<CXX_COMPILER_ID:MSVC>:_WIN32_WINNT=0x0A00>
+)
+
 target_include_directories(hugin
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

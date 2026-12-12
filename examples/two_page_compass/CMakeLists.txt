@@ -1,4 +1,9 @@
 add_library(two_page_compass_app)
+target_compile_definitions(two_page_compass_app
+    PRIVATE
+        $<$<CXX_COMPILER_ID:MSVC>:NOMINMAX>
+        $<$<CXX_COMPILER_ID:MSVC>:_WIN32_WINNT=0x0A00>
+)
 
 target_sources(two_page_compass_app PRIVATE
     src/app.cpp
@@ -23,6 +28,11 @@ target_link_libraries(two_page_compass_app
 )
 
 add_executable(two_page_compass)
+target_compile_definitions(two_page_compass
+    PRIVATE
+        $<$<CXX_COMPILER_ID:MSVC>:NOMINMAX>
+        $<$<CXX_COMPILER_ID:MSVC>:_WIN32_WINNT=0x0A00>
+)
 
 target_sources(two_page_compass PRIVATE
     src/main.cpp
@@ -44,6 +54,11 @@ target_link_libraries(two_page_compass
 )
 
 add_executable(two_page_compass_test)
+target_compile_definitions(two_page_compass_test
+    PRIVATE
+        $<$<CXX_COMPILER_ID:MSVC>:NOMINMAX>
+        $<$<CXX_COMPILER_ID:MSVC>:_WIN32_WINNT=0x0A00>
+)
 
 target_sources(two_page_compass_test PRIVATE
     test/two_page_compass_test.cpp

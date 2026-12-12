@@ -1,5 +1,10 @@
 
 add_executable(hugin_test)
+target_compile_definitions(hugin_test
+    PRIVATE
+        $<$<CXX_COMPILER_ID:MSVC>:NOMINMAX>
+        $<$<CXX_COMPILER_ID:MSVC>:_WIN32_WINNT=0x0A00>
+)
 
 target_sources(hugin_test PRIVATE
     hugin_dsl_test.cpp
