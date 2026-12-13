@@ -54,13 +54,20 @@ auto node::click_position() const -> terminalpp::point
     return click_position_;
 }
 
-session::session(munin::window &window) : window_(window)
+session::session(munin::window &window) : window_(&window)
 {
 }
 
+session session::from_snapshot(nlohmann::json content)
+{
+    session result;
+    result.content_ = std::move(content);
+    return result;
+}
 void session::send_key(terminalpp::virtual_key const &key) const
 {
-    window_.event(key);
+    if (!window_) throw std::logic_error("Read-only snapshot");
+    window_->event(key);
 }
 
 void session::send_keys(
@@ -76,17 +83,18 @@ void session::send_text(std::string_view text) const
 {
     for (auto const ch : text)
     {
-        send_key(terminalpp::virtual_key{
-            static_cast<terminalpp::vk>(ch),
-            terminalpp::vk_modifier::none,
-            1,
-            terminalpp::byte(ch)});
+        send_key(
+            terminalpp::virtual_key{
+                static_cast<terminalpp::vk>(ch),
+                terminalpp::vk_modifier::none,
+                1,
+                terminalpp::byte(ch)});
     }
 }
 
 auto session::content_snapshot() const -> nlohmann::json
 {
-    return window_.to_json().at("content");
+    return window_ ? window_->to_json().at("content") : content_;
 }
 
 auto session::snapshot_position(nlohmann::json const &snapshot)
@@ -102,15 +110,20 @@ auto session::make_node(
 {
     return node{
         std::move(snapshot),
-        [this](terminalpp::point const &position) { click_at(position); },
+        [window = window_](terminalpp::point const &position) {
+            click_at(window, position);
+        },
         click_position};
 }
 
-void session::click_at(terminalpp::point const &position) const
+void session::click_at(
+    munin::window *window_, terminalpp::point const &position)
 {
-    window_.event(terminalpp::mouse::event{
-        terminalpp::mouse::event_type::left_button_down, position});
-    window_.event(
+    if (!window_) throw std::logic_error("Read-only snapshot");
+    window_->event(
+        terminalpp::mouse::event{
+            terminalpp::mouse::event_type::left_button_down, position});
+    window_->event(
         terminalpp::mouse::event{
             terminalpp::mouse::event_type::button_up, position});
 }

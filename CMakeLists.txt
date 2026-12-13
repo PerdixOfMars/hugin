@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.16 FATAL_ERROR)
 
 option(HUGIN_COVERAGE "Build with code coverage options" False)
+option(HUGIN_WITH_TELNET "Build the optional Hugin Telnet adapter" OFF)
 option(HUGIN_WITH_TESTS "Build with tests" True)
 option(HUGIN_WITH_EXAMPLES "Build examples" False)
 option(HUGIN_DOC_ONLY "Build only documentation" False)
@@ -94,6 +95,15 @@ target_sources(hugin
 )
 
 target_link_libraries(hugin PUBLIC KazDragon::munin)
+
+if(HUGIN_WITH_TELNET)
+    if(NOT TARGET KazDragon::telnetpp)
+        find_package(telnetpp 3.0.0 CONFIG REQUIRED)
+    endif()
+    add_library(hugin-telnet src/remote.cpp)
+    target_link_libraries(hugin-telnet PUBLIC hugin KazDragon::telnetpp)
+    target_compile_definitions(hugin-telnet PRIVATE $<TARGET_PROPERTY:hugin,COMPILE_DEFINITIONS>)
+endif()
 
 if (HUGIN_WITH_TESTS)
     add_subdirectory(test)
