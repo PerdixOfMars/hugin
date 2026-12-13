@@ -91,6 +91,7 @@ target_sources(hugin
         src/diagnostics.cpp
         src/selectors.cpp
         src/session.cpp
+        src/remote.cpp
 )
 
 target_link_libraries(hugin PUBLIC KazDragon::munin)

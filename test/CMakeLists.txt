@@ -8,6 +8,7 @@ target_compile_definitions(hugin_test
 
 target_sources(hugin_test PRIVATE
     hugin_dsl_test.cpp
+    remote_test.cpp
 )
 
 target_compile_features(hugin_test PRIVATE cxx_std_20)

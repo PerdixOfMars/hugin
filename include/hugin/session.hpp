@@ -115,6 +115,11 @@ public:
     /// \brief Constructor
     //* =====================================================================
     explicit session(munin::window &window);
+    //* =====================================================================
+    /// \brief Inspect a completed remote content snapshot. Actions require a
+    /// live window.
+    //* =====================================================================
+    static session from_snapshot(nlohmann::json content);
 
     //* =====================================================================
     /// \brief Sends one keypress through the native Munin event path.
@@ -239,12 +244,14 @@ private:
     }
 
     [[nodiscard]] auto make_node(
-        nlohmann::json snapshot,
-        terminalpp::point click_position = {}) const -> node;
+        nlohmann::json snapshot, terminalpp::point click_position = {}) const
+        -> node;
 
     void click_at(terminalpp::point const &position) const;
 
-    munin::window &window_;
+    session() = default;
+    munin::window *window_ = nullptr;
+    nlohmann::json content_;
 };
 
 }  // namespace hugin
