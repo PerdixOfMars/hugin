@@ -1,64 +1,65 @@
 #pragma once
 #include <nlohmann/json.hpp>
+#include <telnetpp/client_option.hpp>
+#include <telnetpp/server_option.hpp>
 
 #include <functional>
-#include <memory>
 #include <string_view>
 namespace hugin {
-using wire_sink = std::function<void(std::string_view)>;
 //* =========================================================================
-/// \brief One option 198 client. Feed all incoming bytes starting at connection
-/// open.
+/// \brief Install on one Telnet session, then call activate().
 //* =========================================================================
-class remote_client
+class remote_client final : public telnetpp::client_option
 {
 public:
     //* =========================================================================
-    /// \brief Bind the wire writer and the consumer of committed Telnet output.
+    /// \brief Consume only completed presentations on this session.
     //* =========================================================================
-    remote_client(wire_sink write, wire_sink commit);
+    remote_client(
+        telnetpp::session &session,
+        std::function<void(std::string_view)> commit);
     //* =========================================================================
-    /// \brief Request automation.
+    /// \brief Request a fresh baseline after initial connection or refusal.
     //* =========================================================================
-    void start();
+    void activate();
     //* =========================================================================
-    /// \brief Decode an arbitrary fragment of the wire stream.
+    /// \brief Supply decoded terminal bytes from session::async_read in order.
     //* =========================================================================
-    void receive(std::string_view data);
+    void append(telnetpp::bytes data);
     //* =========================================================================
     /// \brief Request completion after ordinary keyboard or resize input.
     //* =========================================================================
     void sync(bool inspect);
     //* =========================================================================
-    /// \brief Whether the baseline or requested acknowledgement arrived.
+    /// \brief Poll after each read. Throws on refusal or failed
+    /// synchronisation.
     //* =========================================================================
     bool ready() const;
     //* =========================================================================
     /// \brief Return the last requested content for a read-only session.
     //* =========================================================================
     nlohmann::json const &snapshot() const;
-    ~remote_client();
 
 private:
-    class impl;
-    std::unique_ptr<impl> p_;
+    void handle_subnegotiation(telnetpp::bytes bytes) override;
+    void reject();
+    std::function<void(std::string_view)> commit_;
+    std::string partial_, error_;
+    nlohmann::json content_;
+    std::uint64_t revision_ = 0, id_ = 0;
+    bool waiting_ = false, inspect_ = false;
 };
 
 //* =========================================================================
 /// \brief One authorised connection. Serialize calls with the terminal writer.
 //* =========================================================================
-class remote_server
+class remote_server final : public telnetpp::server_option
 {
 public:
     //* =========================================================================
-    /// \brief Bind a writer for raw Telnet bytes.
+    /// \brief Install on the same session as the terminal options.
     //* =========================================================================
-    explicit remote_server(wire_sink write);
-    //* =========================================================================
-    /// \brief Forward ordinary Telnet traffic in order while handling
-    /// automation.
-    //* =========================================================================
-    void receive(std::string_view data, wire_sink const &forward);
+    explicit remote_server(telnetpp::session &session);
     //* =========================================================================
     /// \brief Mark the end of one coherent presentation.
     //* =========================================================================
@@ -79,11 +80,13 @@ public:
     /// \brief Reject a request without acknowledging input.
     //* =========================================================================
     void fail(std::string_view code);
-    ~remote_server();
 
 private:
-    class impl;
-    std::unique_ptr<impl> p_;
+    void handle_subnegotiation(telnetpp::bytes bytes) override;
+    void mark();
+    bool send(nlohmann::json message);
+    std::uint64_t revision_ = 0, id_ = 0;
+    bool waiting_ = false, inspect_ = false;
 };
 
 }  // namespace hugin

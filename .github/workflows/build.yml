@@ -24,6 +24,9 @@ jobs:
           - check: build-coverage (Debug)
             build_type: Debug
             config: coverage
+          - check: core without Telnet++
+            build_type: Release
+            config: core
 
     env:
       CCACHE_MAXSIZE: 1G
@@ -33,6 +36,7 @@ jobs:
       TERMINALPP_VERSION: "4.0.0"
       MUNIN_REF: master
       MUNIN_VERSION: "0.7.1"
+      TELNETPP_REF: 76afc447c8d4300ff4f30af14234f324be56c049
 
     steps:
       - uses: actions/checkout@v4
@@ -108,6 +112,21 @@ jobs:
           cmake --build munin-build --config "$BUILD_TYPE"
           cmake --install munin-build --config "$BUILD_TYPE"
 
+      - name: Install Telnet++ for plugin tests
+        if: matrix.config != 'core'
+        run: |
+          cd "$RUNNER_TEMP"
+          wget "https://codeload.github.com/PerdixOfMars/telnetpp/tar.gz/$TELNETPP_REF" -O telnetpp.tar.gz
+          tar -xzf telnetpp.tar.gz
+          cmake -S "telnetpp-$TELNETPP_REF" -B telnetpp-build \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
+            -DCMAKE_INSTALL_PREFIX="$EXTERNAL_ROOT" \
+            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+            -DTELNETPP_WITH_TESTS=OFF -DTELNETPP_VERSION=3.0.0
+          cmake --build telnetpp-build
+          cmake --install telnetpp-build
+
       - name: Configure CMake
         run: |
           cmake -S . -B build \
@@ -115,6 +134,7 @@ jobs:
             -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
             -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
             -DCMAKE_PREFIX_PATH="$EXTERNAL_ROOT" \
+            -DHUGIN_WITH_TELNET=${{ matrix.config == 'core' && 'OFF' || 'ON' }} \
             -DHUGIN_COVERAGE=${{ matrix.config == 'coverage' && 'ON' || 'OFF' }}
 
       # All configurations install the same triplet. Only one writes the shared archive.
@@ -143,8 +163,12 @@ jobs:
           echo "GCOV=$gcov" >> "$GITHUB_ENV"
           lcov --gcov-tool "$gcov" --directory build --zerocounters
 
-      - name: Test
-        run: ctest --test-dir build -C "$BUILD_TYPE" --output-on-failure
+      - name: Test core
+        run: ctest --test-dir build -C "$BUILD_TYPE" -E '^Remote[.]' --no-tests=error --output-on-failure
+
+      - name: Test Telnet plugin
+        if: matrix.config != 'core'
+        run: ctest --test-dir build -C "$BUILD_TYPE" -R '^Remote[.]' --no-tests=error --output-on-failure
 
       - name: Calculate coverage
         if: matrix.config == 'coverage'
