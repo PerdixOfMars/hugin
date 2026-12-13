@@ -6,7 +6,9 @@ This context defines the automation vocabulary specific to Hugin as a UI testing
 
 **Hugin** is a UI automation and testing DSL over Munin windows. Its public vocabulary is built around **Automation Sessions**, **Selectors**, **Nodes**, and **Diagnostic Exceptions**.
 
-An **Automation Session** is the user-facing object that queries one `munin::window`, finds **Nodes**, and routes node **Actions** back to that window.
+An **Automation Session** queries one Munin surface. A local session routes actions to its window. A session created from a remote inspection is read-only. The remote driver sends ordinary terminal input on the inspected connection.
+
+A **Presentation** is a coherent update of the surface, including focus and cursor placement. Its revision identifies a boundary in the terminal stream. **Input completion** means the application has resolved preceding input and presented its immediate effects. A later game outcome needs its own observation.
 
 A **Node** is a lightweight handle to one matched item in an **Automation Snapshot**. It exposes user-facing facts such as role and accessible name, and it can perform supported interactions such as **Node Click**.
 

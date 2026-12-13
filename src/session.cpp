@@ -110,11 +110,14 @@ auto session::make_node(
 {
     return node{
         std::move(snapshot),
-        [this](terminalpp::point const &position) { click_at(position); },
+        [window = window_](terminalpp::point const &position) {
+            click_at(window, position);
+        },
         click_position};
 }
 
-void session::click_at(terminalpp::point const &position) const
+void session::click_at(
+    munin::window *window_, terminalpp::point const &position)
 {
     if (!window_) throw std::logic_error("Read-only snapshot");
     window_->event(

@@ -247,7 +247,8 @@ private:
         nlohmann::json snapshot, terminalpp::point click_position = {}) const
         -> node;
 
-    void click_at(terminalpp::point const &position) const;
+    static void click_at(
+        munin::window *window, terminalpp::point const &position);
 
     session() = default;
     munin::window *window_ = nullptr;

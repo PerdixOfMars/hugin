@@ -17,6 +17,7 @@ number positive(json const &v)
 }
 json decode(std::string const &data)
 {
+    if (data.find('\0') != std::string::npos) return nullptr;
     std::vector<std::set<std::string>> keys;
     bool valid = true;
     auto obj = json::parse(
@@ -278,6 +279,7 @@ public:
         if (active) write(stop);
         active = waiting = false;
         revision = id = 0;
+        partial.clear();
         content = nullptr;
         throw std::runtime_error(
             "Hugin automation refused or invalid response");
