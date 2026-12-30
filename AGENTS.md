@@ -8,8 +8,8 @@ This repository contains Hugin, the C++ testing DSL for inspecting and interacti
 
 1. Hugin tests must use the library as a user would: through public API only. Direct test use of an entity marks that entity as part of the public API from that point forward.
 2. Tests may expand the public API, but only by directly expressing a user-facing need. When a test first names or calls a new entity, treat that as an intentional API proposal and make the implementation match that public shape.
-3. Entities not directly used by user-facing tests are not public API, even if they appear in headers for template or compilation reasons. Keep them in `hugin::detail`, private members, or `.cpp` files where possible.
-4. Put non-template function definitions in `src/*.cpp`; keep templates and concepts that callers must instantiate in headers.
+3. Entities not directly used by user-facing tests are not public API, even if they appear in headers for template or compilation reasons. Use `hugin::detail` for internals that must appear in headers.
+4. Use the `cpp-development` skill for C++ development and review.
 5. When adding a new `.cpp` file under `src/`, register it in `target_sources(hugin PRIVATE ...)` in `CMakeLists.txt`.
 6. Public API documentation follows the Munin Doxygen banner style:
 
